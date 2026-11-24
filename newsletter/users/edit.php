@@ -108,6 +108,7 @@ function percentValue($value, $total) {
     }
     return round($value / $total * 100);
 }
+
 ?>
 
 <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
@@ -330,6 +331,13 @@ function percentValue($value, $total) {
                                 <span class="description">
                                     Will be removed as December 1, 2026.
                                 </span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th><?php esc_html_e('Generic key', 'newsletter'); ?></th>
+                            <td>
+                                <?php $generic_key = NewsletterProfile::instance()->get_user_key($user, '') ?>
+                                <?= esc_html($generic_key) ?>
                             </td>
                         </tr>
                         <tr>

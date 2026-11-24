@@ -12,7 +12,7 @@ class License {
         }
         // To skip the cache
         $options = get_option('newsletter_main');
-        $key = $options['contract_key'];
+        $key = $options['contract_key'] ?? '';
         return $key ?: false;
     }
 

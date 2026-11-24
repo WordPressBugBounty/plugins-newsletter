@@ -134,7 +134,7 @@ class NewsletterProfile extends NewsletterModule {
         }
 
         if (!$user) {
-            $this->dienow(__('Subscriber not found or link expired.', 'newsletter'), '', 404);
+            $this->dienow(__('Subscriber not found or link expired.', 'newsletter'), $this->analyze_current_user_key(), 404);
         }
 
         if ($user->status !== TNP_User::STATUS_CONFIRMED) {
@@ -145,7 +145,6 @@ class NewsletterProfile extends NewsletterModule {
 
         switch ($action) {
             case 'ec':
-                // Email change? (to be moved to the profile module with a custom action and message)
                 $new_email = get_transient('newsletter_user_' . $user->id . '_email');
                 if ($new_email) {
                     delete_transient('newsletter_user_' . $user->id . '_email');
@@ -243,13 +242,13 @@ class NewsletterProfile extends NewsletterModule {
 
         if (!$user) {
             $this->show_admin_notice('The link is expired or the subscriber does not exist. ' . $this->analyze_current_user_key());
-            echo __('Subscriber not found.', 'newsletter');
+            esc_html_e('Subscriber not found.', 'newsletter');
             return;
         }
 
         if ($user->status !== TNP_User::STATUS_CONFIRMED) {
             $this->show_admin_notice('If reached from a test newsletter it was sent to a not confirmed address. ');
-            echo __('Subscriber not confirmed.', 'newsletter');
+            esc_html_e('Subscriber not confirmed.', 'newsletter');
             return;
         }
 

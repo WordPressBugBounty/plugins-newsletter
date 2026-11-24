@@ -21,6 +21,7 @@ class NewsletterModuleBase {
      * @var NewsletterLogger
      */
     var $logger;
+
     /**
      *
      * @var NewsletterStore
@@ -37,6 +38,10 @@ class NewsletterModuleBase {
         }
 
         $this->store = NewsletterStore::instance();
+    }
+
+    function is_diagnostic_mode() {
+        return absint(get_option('newsletter_diagnostic_mode', 0)) > time();
     }
 
     function is_allowed() {
@@ -1203,6 +1208,12 @@ class NewsletterModuleBase {
         $data->sex = self::sanitize_gender($data->sex);
         $data->language = self::sanitize_language($data->language);
 
+        // Geodata usually is not provided by a standard subscription form but could be
+        // provided by integrations.
+
+        if (isset($data->country)) {
+            $data->country = self::sanitize_user_field($data->country, 3);
+        }
         if (isset($data->city)) {
             $data->city = self::sanitize_user_field($data->city, 50);
         }
@@ -1223,12 +1234,10 @@ class NewsletterModuleBase {
             $data->referrer = self::sanitize_user_field($data->referrer, 50);
         }
 
-        for ($i = 1; $i < NEWSLETTER_PROFILE_MAX; $i++) {
-            $field = 'profile_' . $i;
-            if (isset($data->$field)) {
-                $data->$field = self::sanitize_user_field($data->$field);
-            }
+        foreach ($data->profiles as &$item) {
+            $item = self::sanitize_user_field($item);
         }
+        unset($item);
     }
 
     /**
@@ -1430,7 +1439,7 @@ class NewsletterModuleBase {
 
     static function dienow($message, $admin_message = null, $http_code = 200) {
         $message = esc_html($message);
-        if ($admin_message && current_user_can('administrator')) {
+        if ($admin_message && (current_user_can('administrator') || Newsletter::instance()->is_diagnostic_mode())) {
             $message .= '<br><br><strong>Text below only visibile to administrators</strong><br>';
             $message .= esc_html($admin_message);
         }

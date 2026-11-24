@@ -25,6 +25,9 @@ function get_smtp_plugin() {
     if (is_plugin_active('gosmtp/gosmtp.php')) {
         return 'GoSMTP';
     }
+    if (is_plugin_active('smtp/smtp.php')) {
+        return 'SMTP by WP';
+    }
     return '';
 }
 

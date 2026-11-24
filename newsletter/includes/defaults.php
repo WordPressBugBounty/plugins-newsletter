@@ -38,7 +38,8 @@ class NewsletterDefaults {
                 'schedule' => 0,
                 'schedule_hours' => [],
                 'autorecovery_delay' => '20',
-                'tracking_links' => ''
+                'tracking_links' => '',
+                'contract_key' => ''
             ];
         }
 

@@ -100,8 +100,12 @@ class NewsletterEngine {
 
         if (!$supplied_users) {
 
+            \Newsletter\Logs::add('engine', 'Batch start email ' . $email->id . '. Capacity: ' . $this->max_emails
+                    . '. Available time: ' . ($this->time_limit - time()));
+
             // This is no more related to emails, it should be moved to the run method
             if ($this->skip_run($email)) {
+                \Newsletter\Logs::add('engine', 'Out of sending time window');
                 $this->logger->info('Hour not allowed for sending');
                 return true;
             }
@@ -109,6 +113,7 @@ class NewsletterEngine {
             // No more capacity. It should not happen here but we saw cases where the "newsletter" job is launched
             // twice in a single process.
             if ($this->max_emails <= 0) {
+                \Newsletter\Logs::add('engine', 'Capacity exeeded');
                 return false;
             }
 
@@ -125,6 +130,7 @@ class NewsletterEngine {
             $users = $this->get_results($query);
 
             if (!is_array($users)) {
+                \Newsletter\Logs::add('engine', 'Error: ' . $wpdb->last_error);
                 // Something bad happened
                 $this->set_error_state_of_email($email, 'Database error: ' . $wpdb->last_error . '. Query: ' . $wpdb->last_query);
                 return true; // Continue with the next newsletter
@@ -133,6 +139,7 @@ class NewsletterEngine {
             $this->logger->debug(count($users) . ' subscribers loaded');
 
             if (empty($users)) {
+                \Newsletter\Logs::add('engine', 'Sending completed');
                 $this->logger->info('No more subscribers set as "sent"');
                 $wpdb->query("update " . NEWSLETTER_EMAILS_TABLE . " set status='sent', total=sent where id=" . ((int) $email->id) . " limit 1");
                 do_action('newsletter_send_end', $email);
@@ -140,6 +147,9 @@ class NewsletterEngine {
             }
         } else {
             $this->logger->info(count($users) . ' subscribers supplied');
+            \Newsletter\Logs::add('engine', 'Batch start email ' . $email->id . ' with provided subscribers ' . count($users)
+                    . '. Capacity: ' . $this->max_emails
+                    . '. Available time: ' . ($this->time_limit - time()));
         }
 
         $start_time = microtime(true);
@@ -227,6 +237,8 @@ class NewsletterEngine {
             if (is_wp_error($r)) {
                 $this->logger->error($r);
 
+                \Newsletter\Logs::add('engine', 'Error: ' . $r->get_error_message(), 1);
+
                 if (!$supplied_users && !$test && $r->get_error_code() == NewsletterMailer::ERROR_FATAL) {
                     $this->set_error_state_of_email($email, $r->get_error_message());
                     $this->notify_fatal_error($email, $r->get_error_message());
@@ -236,11 +248,13 @@ class NewsletterEngine {
 
             if (!$test && $this->max_emails <= 0) {
                 $this->logger->error('No more capacity');
+                \Newsletter\Logs::add('engine', 'Capacity exeeded (OK)');
                 $result = false;
                 break;
             }
 
             if (!$test && $this->time_exceeded()) {
+                \Newsletter\Logs::add('engine', 'Time exeeded');
                 $this->logger->error('Time excedeed');
                 $result = false;
                 break;
@@ -267,6 +281,7 @@ class NewsletterEngine {
         }
 
         $this->logger->info('End run for email ' . $email->id);
+        \Newsletter\Logs::add('engine', 'Batch completed');
 
         return $result;
     }

@@ -175,11 +175,12 @@ class NewsletterUnsubscription extends NewsletterModule {
         }
 
         if (!$user) {
-            $this->dienow(__('Subscriber not found or link expired', 'newsletter'), 'From a test newsletter or already deleted or using the wrong subscriber key in the URL', 404);
+            $this->dienow(__('Subscriber not found or link expired', 'newsletter'),
+                    $this->analyze_current_user_key(), 404);
         }
 
         if ($user->status !== TNP_User::STATUS_CONFIRMED && $user->status !== TNP_User::STATUS_UNSUBSCRIBED) {
-            $this->dienow(__('Subscriber blocked', 'newsletter'), '', 404);
+            $this->dienow(__('Subscriber blocked', 'newsletter'), 'Subscriber status: ' . $user->status, 404);
         }
 
         if (isset($_SERVER['HTTP_USER_AGENT'])) {
@@ -356,8 +357,8 @@ class NewsletterUnsubscription extends NewsletterModule {
         return $text;
     }
 
-    function show_edit_notice() {
-        $this->show_admin_notice('<a href="' . admin_url('admin.php?page=newsletter_unsubscription_index') . '" target="_blank">Edit this content</a>.');
+    function get_edit_link() {
+        return '<a href="' . admin_url('admin.php?page=newsletter_unsubscription_index') . '" target="_blank">Edit content below</a>.';
     }
 
     function hook_newsletter_shortcode($message, $user) {
@@ -366,25 +367,27 @@ class NewsletterUnsubscription extends NewsletterModule {
         }
 
         if (!$user) {
-            $this->show_admin_notice($this->analyze_current_user_key());
+            $this->show_admin_notice('Subscriber not found. ' . $this->analyze_current_user_key()
+                    . '<br>' . $this->get_edit_link());
             echo $this->get_text('error_text');
-            $this->show_edit_notice();
             return;
         }
 
         if ($user->status !== TNP_User::STATUS_UNSUBSCRIBED && $user->status !== TNP_User::STATUS_CONFIRMED) {
-            $this->show_admin_notice('Subscriber cannot unsubscribe, status: ' . esc_html(TNP_User::get_status_label($user->status)));
+            $this->show_admin_notice('Subscriber cannot unsubscribe, status: ' . esc_html(TNP_User::get_status_label($user->status))
+                    . '<br>' . $this->get_edit_link());
             echo $this->get_text('error_text');
-            $this->show_edit_notice();
             return;
         }
 
         if ($user->status === TNP_User::STATUS_UNSUBSCRIBED) {
-            $this->show_admin_notice('Subscriber already unsubscribed, showing the goodbye message');
-            $message = 'unsubscribed';
+            $this->show_admin_notice('Subscriber already or just unsubscribed, showing the goodbye message.' . '<br>' . $this->get_edit_link());
+            echo $this->get_text('unsubscribed_text');
+            return;
         }
+
+        $this->show_admin_notice($this->analyze_current_user_key() . '<br>' . $this->get_edit_link());
         echo $this->get_text($message . '_text');
-        $this->show_edit_notice();
     }
 
     function hook_newsletter_shortcode_dummy($message, $user) {

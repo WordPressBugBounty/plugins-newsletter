@@ -1,7 +1,7 @@
 === Newsletter - Send awesome emails from WordPress ===
 Tags: newsletter, subscription, email marketing, welcome email, signup forms
 Tested up to: 7.1
-Stable tag: 9.5.7
+Stable tag: 9.5.8
 Contributors: satollo,webagile
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -120,6 +120,7 @@ Each integration is provided with bounces and complaints management, and an effi
 * Brevo (free)
 * MailerSend
 * Resend.com
+* toSend.com
 
 = Integration with Event Managers =
 
@@ -180,6 +181,13 @@ Thank you, The Newsletter Team
 3. The Reports addon
 
 == Changelog ==
+
+= 9.5.8 =
+
+* Added logging for the sending engine (see Help/Logs)
+* Added "diagnostic mode" on main settings (debug messages are shown for 10 minutes even without being logged in as admin)
+* Fixed custom fields sanitization
+* Improved informative messages when in diagnostic mode
 
 = 9.5.7 =
 

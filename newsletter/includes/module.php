@@ -534,6 +534,8 @@ class NewsletterModule extends NewsletterModuleBase {
             $user = $this->get_user_by_key($_REQUEST['nk']);
             if (!$user) {
                 $result .= 'URL key present, no matching user. ' . $this->analyze_key($_REQUEST['nk']);
+            }else {
+                $result .= 'URL key present, matching user.';
             }
         } else {
             $result .= 'URL key not present.';
@@ -545,6 +547,8 @@ class NewsletterModule extends NewsletterModuleBase {
             $user = $this->get_user_by_key($_COOKIE[$this->get_user_cookie_name()], 'cookie');
             if (!$user) {
                 $result .= 'Cookie present, no matching user. ' . $this->analyze_key($_COOKIE[$this->get_user_cookie_name()]);
+            } else {
+                $result .= 'Cookie present, matching user.';
             }
         } else {
             $result .= 'Cookie not present or empty.';
@@ -789,7 +793,9 @@ class NewsletterModule extends NewsletterModuleBase {
         $params = 'nm=' . rawurlencode($message_key);
 
         // To avoid caching
-        $params .= '&nrnd=' . rawurldecode(wp_generate_password(8, false, false));
+        if (!NEWSLETTER_TEST) {
+            $params .= '&nrnd=' . rawurldecode(wp_generate_password(8, false, false));
+        }
 
         $language = '';
         if ($user) {
@@ -1351,7 +1357,7 @@ class NewsletterModule extends NewsletterModuleBase {
     }
 
     function show_admin_notice($text) {
-        if (!current_user_can('administrator')) {
+        if (!current_user_can('administrator') && !$this->is_diagnostic_mode()) {
             return;
         }
         ?><fieldset style="border: 2px solid #ddd; border-radius: 8px; padding: 16px 20px; max-width: 500px; background-color: #eee; font-family: sans-serif;">
@@ -1359,41 +1365,41 @@ class NewsletterModule extends NewsletterModuleBase {
                 Shown only to administrators
             </legend>
             <p style="margin: 0; color: #2d3748; font-size: 0.90rem; line-height: normal;">
-        <?= wp_kses_post($text) ?>
+                <?= wp_kses_post($text) ?>
             </p>
         </fieldset>
-                <?php
-            }
-        }
+        <?php
+    }
+}
 
-        /**
-         * Kept for compatibility.
-         *
-         * @param type $post_id
-         * @param type $size
-         * @param type $alternative
-         * @return type
-         */
-        function nt_post_image($post_id = null, $size = 'thumbnail', $alternative = null) {
-            return NewsletterModule::get_post_image($post_id, $size, $alternative);
-        }
+/**
+ * Kept for compatibility.
+ *
+ * @param type $post_id
+ * @param type $size
+ * @param type $alternative
+ * @return type
+ */
+function nt_post_image($post_id = null, $size = 'thumbnail', $alternative = null) {
+    return NewsletterModule::get_post_image($post_id, $size, $alternative);
+}
 
-        function newsletter_get_post_image($post_id = null, $size = 'thumbnail', $alternative = null) {
-            echo NewsletterModule::get_post_image($post_id, $size, $alternative);
-        }
+function newsletter_get_post_image($post_id = null, $size = 'thumbnail', $alternative = null) {
+    echo NewsletterModule::get_post_image($post_id, $size, $alternative);
+}
 
-        /**
-         * Accepts a post or a post ID.
-         *
-         * @param WP_Post $post
-         */
-        function newsletter_the_excerpt($post, $words = 30) {
-            $post = get_post($post);
-            $excerpt = $post->post_excerpt;
-            if (empty($excerpt)) {
-                $excerpt = $post->post_content;
-                $excerpt = strip_shortcodes($excerpt);
-                $excerpt = wp_strip_all_tags($excerpt, true);
-            }
-            echo '<p>', esc_html(wp_trim_words($excerpt, $words)), '</p>';
-        }
+/**
+ * Accepts a post or a post ID.
+ *
+ * @param WP_Post $post
+ */
+function newsletter_the_excerpt($post, $words = 30) {
+    $post = get_post($post);
+    $excerpt = $post->post_excerpt;
+    if (empty($excerpt)) {
+        $excerpt = $post->post_content;
+        $excerpt = strip_shortcodes($excerpt);
+        $excerpt = wp_strip_all_tags($excerpt, true);
+    }
+    echo '<p>', esc_html(wp_trim_words($excerpt, $words)), '</p>';
+}

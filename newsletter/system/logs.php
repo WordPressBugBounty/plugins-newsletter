@@ -43,9 +43,10 @@ if ($controls->is_action('reset_upgrade_error')) {
 
             <div class="tnp-tabs">
                 <ul>
-                    <li><a href="#tabs-logs"><?php _e('Logs', 'newsletter') ?></a></li>
-                    <li><a href="#tabs-cron"><?php _e('Scheduler', 'newsletter') ?></a></li>
-                    <li><a href="#tabs-upgrade"><?php _e('Upgrade', 'newsletter') ?></a></li>
+                    <li><a href="#tabs-logs"><?php esc_html_e('Logs', 'newsletter') ?></a></li>
+                    <li><a href="#tabs-cron"><?php esc_html_e('Scheduler', 'newsletter') ?></a></li>
+                    <li><a href="#tabs-upgrade"><?php esc_html_e('Upgrade', 'newsletter') ?></a></li>
+                    <li><a href="#tabs-engine"><?php esc_html_e('Engine', 'newsletter') ?></a></li>
                 </ul>
 
                 <div id="tabs-logs">
@@ -67,6 +68,10 @@ if ($controls->is_action('reset_upgrade_error')) {
 
                 <div id="tabs-cron">
                     <?php $controls->logs('cron'); ?>
+                </div>
+
+                <div id="tabs-engine">
+                    <?php $controls->logs('engine'); ?>
                 </div>
 
                 <div id="tabs-upgrade">

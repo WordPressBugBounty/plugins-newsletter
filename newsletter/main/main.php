@@ -13,6 +13,14 @@ if (!$controls->is_action()) {
     $controls->data = $this->get_options('', $language);
 } else {
 
+    if ($controls->is_action('diagnostic')) {
+        if (absint(get_option('newsletter_diagnostic_mode', 0)) > time()) {
+            update_option('newsletter_diagnostic_mode', 0);
+        } else {
+            update_option('newsletter_diagnostic_mode', time() + 10 * MINUTE_IN_SECONDS);
+        }
+    }
+
     if ($controls->is_action('save')) {
 
         if (!$language) {
@@ -197,6 +205,7 @@ if (!empty($controls->data['page'])) {
 
     </div>
     <div id="tnp-body" class="tnp-main-main">
+
 
         <?php $controls->show() ?>
 
@@ -551,7 +560,20 @@ if (!empty($controls->data['page'])) {
                                     <?php $controls->select('content_transfer_encoding', array('' => 'Default', '8bit' => '8 bit', 'base64' => 'Base 64', 'binary' => 'Binary', 'quoted-printable' => 'Quoted printable', '7bit' => '7 bit')); ?>
                                 </td>
                             </tr>
-
+                            <tr>
+                                <th>
+                                    Diagnostic mode
+                                </th>
+                                <td>
+                                    <?php
+                                    if (absint(get_option('newsletter_diagnostic_mode', 0)) > time()) {
+                                        $controls->btn('diagnostic', 'Disable diagnostic mode');
+                                    } else {
+                                        $controls->btn('diagnostic', 'Enable diagnostic mode for 10 miutes');
+                                    }
+                                    ?>
+                                </td>
+                            </tr>
 
                         </table>
                     <?php } ?>
