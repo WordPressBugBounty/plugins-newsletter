@@ -1,5 +1,4 @@
 <?php
-
 defined('ABSPATH') || exit;
 
 global $wpdb;
@@ -7,7 +6,6 @@ global $wpdb;
 /** @var NewsletterStatisticsAdmin $this */
 /** @var NewsletterControls $controls */
 /** @var NewsletterLogger $logger */
-
 $emails = $wpdb->get_results("select send_on, id, subject, total, sent, type, status, stats_time, open_count, click_count, error_count, unsub_count from " . NEWSLETTER_EMAILS_TABLE . " where status='sent' and type='message' order by send_on desc limit 20");
 
 // Calculates the aggregates
@@ -58,12 +56,12 @@ foreach ($emails as $email) {
             <tbody>
                 <?php foreach ($emails as $email) { ?>
                     <tr>
-                        <td><?php echo $email->id ?></td>
-                        <td><?php echo esc_html($email->subject ?: 'Newsletter #' . $email->id) ?></td>
-                        <td><?php echo $email->report->total ?></td>
-                        <td><?php echo $email->report->open_rate ?></td>
-                        <td><?php echo $email->report->click_rate ?></td>
-                        <td><?php echo $email->report->reactivity ?></td>
+                        <td><?= (int) $email->id ?></td>
+                        <td><?= esc_html($email->subject ?: 'Newsletter #' . $email->id) ?></td>
+                        <td><?= (int) $email->report->total ?></td>
+                        <td><?= esc_html($email->report->open_rate) ?></td>
+                        <td><?= esc_html($email->report->click_rate) ?></td>
+                        <td><?= esc_html($email->report->reactivity) ?></td>
                         <td><?php $controls->button_icon_statistics('?page=newsletter_statistics_view&id=' . $email->id); ?></td>
                     </tr>
                 <?php } ?>

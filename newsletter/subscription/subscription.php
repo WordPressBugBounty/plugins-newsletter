@@ -591,10 +591,12 @@ class NewsletterSubscription extends NewsletterModule {
                 $this->logger->debug('Repeated subscription not allowed when already unsubscribed');
                 return new WP_Error('unsubscribed', 'Unsubscribed email address. Contact the site administrator.');
             }
+
+            // Double opt in forced
             $subscription->optin = 'double';
             $user = new TNP_User();
             $subscription->data->merge_in($user);
-            $user->status = 'T'; // Important
+            $user->status = TNP_User::STATUS_TEMPORARY; // Important
             $user = $this->save_user($user);
             $this->save_user_subscription($user->id, $subscription);
             $this->save_subscription_attributes($user, $subscription);
@@ -642,15 +644,14 @@ class NewsletterSubscription extends NewsletterModule {
                 $this->add_user_log($existing_user, 'subscribed');
 
                 if ($subscription->optin === 'single') {
-                    do_action('newsletter_user_subscribed', $user);
+                    do_action('newsletter_user_subscribed', $existing_user);
                     return $this->confirm($existing_user);
                 } else {
-
                     // Not saved, used on calling method to proceed with redirects. The subscriber status cannot be changed
                     // since it is confirmed and this is a second subscription to be merged.
                     $existing_user->status = TNP_User::STATUS_NOT_CONFIRMED;
                     $this->send_confirmation_email($existing_user);
-                    do_action('newsletter_user_subscribed', $user);
+                    do_action('newsletter_user_subscribed', $existing_user);
                     return $existing_user;
                 }
             } else {

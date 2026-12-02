@@ -262,12 +262,18 @@ class NewsletterModuleBase {
      * @global wpdb $wpdb
      * @param string $query
      */
-    function query($query) {
+    function query($query, ...$params) {
         global $wpdb;
+
+        if (!empty($params)) {
+            $query = $wpdb->prepare($query, ...$params);
+        }
 
         $this->logger->debug($query);
         $wpdb->last_error = '';
         $r = $wpdb->query($query);
+
+        // Specific error check since WP is not consistent on the returned value
         if ($r === false || $wpdb->last_error) {
             $this->logger->fatal($query);
             $this->logger->fatal($wpdb->last_error);
@@ -305,6 +311,24 @@ class NewsletterModuleBase {
             return false;
         }
         return $r;
+    }
+
+    /**
+     * Prepares and runs a query returning a single row as an object (OBJECT format),
+     * with the same logging and error handling of get_row().
+     *
+     * @global wpdb $wpdb
+     * @param string $query Query with %d/%s/%f placeholders
+     * @param mixed ...$params Values for the placeholders
+     * @return object|null|false The row, null if not found, false on error
+     */
+    function get_row_object($query, ...$params) {
+        global $wpdb;
+
+        if (!empty($params)) {
+            $query = $wpdb->prepare($query, ...$params);
+        }
+        return $this->get_row($query, OBJECT);
     }
 
     /**
@@ -465,35 +489,35 @@ class NewsletterModuleBase {
      * @param string $key
      * @return null|TNP_User
      */
-    function get_user_by_old_key($key) {
-        if (empty($key)) {
-            return null;
-        }
-        $time = (int) get_option('newsletter_new_token_time');
-        if ($time < time() - MONTH_IN_SECONDS) {
-            //$this->error_log("Old keys grace period expired");
-            return null;
-        }
-
-        list ($id, $token) = explode('-', $key, 2);
-        $user = $this->get_user($id);
-        if (!$user) {
-            return null;
-        }
-
-        if (hash_equals($user->token, $token)) {
-            return $user;
-        }
-
-        $user_token = $this->get_user_meta($user->id, 'old_token');
-        if ($user_token) {
-            if (hash_equals($user_token, $token)) {
-                return $user;
-            }
-        }
-
-        return null;
-    }
+//    function get_user_by_old_key($key) {
+//        if (empty($key)) {
+//            return null;
+//        }
+//        $time = (int) get_option('newsletter_new_token_time');
+//        if ($time < time() - MONTH_IN_SECONDS) {
+//            //$this->error_log("Old keys grace period expired");
+//            return null;
+//        }
+//
+//        list ($id, $token) = explode('-', $key, 2);
+//        $user = $this->get_user($id);
+//        if (!$user) {
+//            return null;
+//        }
+//
+//        if (hash_equals($user->token, $token)) {
+//            return $user;
+//        }
+//
+//        $user_token = $this->get_user_meta($user->id, 'old_token');
+//        if ($user_token) {
+//            if (hash_equals($user_token, $token)) {
+//                return $user;
+//            }
+//        }
+//
+//        return null;
+//    }
 
     /**
      * Returns a generic subscriber key that expires in 7 days.

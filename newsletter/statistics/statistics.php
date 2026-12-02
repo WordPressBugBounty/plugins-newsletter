@@ -14,6 +14,9 @@ class NewsletterStatistics extends NewsletterModule {
     const SENT_CLICK = 2;
     const TRACKING_STANDARD = 1;
     const TRACKING_ANONYMOUS = 2;
+    const SIGNATURE_INVALID = 0;
+    const SIGNATURE_VALID = 1;
+    const SIGNATURE_EXPIRED = 2;
 
     // Internal variables for the relink callback
     var $relink_email_id = 0;
@@ -53,11 +56,11 @@ class NewsletterStatistics extends NewsletterModule {
 
     function hook_rest_api_init() {
         // Open tracking route
-        register_rest_route('tnp', '/o/(?P<email_id>[\d]+)/(?P<user_id>-?[\d]+)/(?P<signature>.+).gif', array(
+        register_rest_route('tnp', '/o/(?P<email_id>[\d]+)/(?P<user_id>-?[\d]+)/(?P<signature>.+).gif', [
             'methods' => WP_REST_Server::READABLE,
             'callback' => [$this, 'open_callback'],
             'permission_callback' => '__return_true',
-        ));
+        ]);
 
         // Click tracking route
         register_rest_route('tnp', '/l/(?P<email_id>[\d]+)/(?P<user_id>-?[\d]+)/(?P<url>.+)/(?P<signature>.+)', [
@@ -73,18 +76,17 @@ class NewsletterStatistics extends NewsletterModule {
         $text = $request['email_id'] . '/' . $request['user_id'];
         // Standard signature, can be 1 or 2 if expired, but we do not check the expiration for open links
         $verified = $this->verify_signature('o/' . $text, $request['signature']);
-        if (!$verified) {
-            // Old style signature (to be removed)
-            $verified = $this->check_signature($text, $request['signature']);
-        }
-
+//        if (!$verified) {
+//            // Old style signature (to be removed)
+//            $verified = $this->check_signature($text, $request['signature']);
+//        }
         // Old key signature
-        if (!$verified && !$this->is_old_key_expired()) {
-            $verified = $this->check_old_signature('o/' . $text, $request['signature']);
-            if (!$verified) {
-                $verified = $this->check_old_signature($text, $request['signature']);
-            }
-        }
+//        if (!$verified && !$this->is_old_key_expired()) {
+//            $verified = $this->check_old_signature('o/' . $text, $request['signature']);
+//            if (!$verified) {
+//                $verified = $this->check_old_signature($text, $request['signature']);
+//            }
+//        }
 
         if (!$verified) {
             $this->logger->debug('Invalid open signature');
@@ -127,42 +129,41 @@ class NewsletterStatistics extends NewsletterModule {
 
         // Standard signature
         $verified = $this->verify_signature('l/' . $text, $request['signature']);
-        if (!$verified) {
-            // Old style signature (to be removed)
-            $verified = $this->verify_signature($text, $request['signature']);
-        }
-
+//        if (!$verified) {
+//            // Old style signature (to be removed)
+//            $verified = $this->verify_signature($text, $request['signature']);
+//        }
         // Try to verify with the old key
-        if (!$verified) {
-
-            $verified = $this->check_old_signature('l/' . $text, $request['signature']);
-            if (!$verified) {
-                $verified = $this->check_old_signature($text, $request['signature']);
-            }
-
-            // Manage stats and redirect when the old key signature is valid
-            if ($verified) {
-
-                // Here when verified with the old key
-
-                if ($email) {
-
-                    if ($user_id < 0) {
-                        $this->register_anonymous_click($email->id, abs($user_id), $url);
-                    } else {
-                        // Don't set the cookie
-                        $this->register_click($email, $user, $url);
-                    }
-                }
-
-                // If the old key grace period is ended, accept only redirects to the site domain
-                if ($this->is_old_key_expired()) {
-                    $url = wp_validate_redirect($url, home_url());
-                }
-
-                $this->send_redirect($url, $email, $user);
-            }
-        }
+//        if (!$verified) {
+//
+//            $verified = $this->check_old_signature('l/' . $text, $request['signature']);
+//            if (!$verified) {
+//                $verified = $this->check_old_signature($text, $request['signature']);
+//            }
+//
+//            // Manage stats and redirect when the old key signature is valid
+//            if ($verified) {
+//
+//                // Here when verified with the old key
+//
+//                if ($email) {
+//
+//                    if ($user_id < 0) {
+//                        $this->register_anonymous_click($email->id, abs($user_id), $url);
+//                    } else {
+//                        // Don't set the cookie
+//                        $this->register_click($email, $user, $url);
+//                    }
+//                }
+//
+//                // If the old key grace period is ended, accept only redirects to the site domain
+//                if ($this->is_old_key_expired()) {
+//                    $url = wp_validate_redirect($url, home_url());
+//                }
+//
+//                $this->send_redirect($url, $email, $user);
+//            }
+//        }
 
         if (!$verified) {
             $this->logger->debug('Invalid link signature');
@@ -177,7 +178,7 @@ class NewsletterStatistics extends NewsletterModule {
             if ($user_id < 0) {
                 $this->register_anonymous_click($email->id, abs($user_id), $url);
             } else {
-                if ($verified === 1) { // Key not expired
+                if ($verified === self::SIGNATURE_VALID) { // Key not expired
                     $this->set_user_cookie($user);
                 }
             }
@@ -307,36 +308,38 @@ class NewsletterStatistics extends NewsletterModule {
             $verified = $this->verify_signature($email_id . ';' . $user_id . ';' . $url . ';' . $anchor, $signature);
 
             // Try the old signature with custom management; all that can be removed in a year (?)
-            if (!$verified) {
-                $this->logger->debug('Not verified by current key');
-                $verified = $this->check_old_signature($email_id . ';' . $user_id . ';' . $url . ';' . $anchor, $signature);
-
-                if ($verified) {
-
-                    // Here when verified with the old key
-
-                    $user = $this->get_user($user_id);
-                    $email = $this->get_email($email_id);
-                    $this->register_click($email, $user, $url);
-
-                    // Don't set the cookie
-                    // If the old key grace period is ended, accept only redirects to the site domain
-                    if ($this->is_old_key_expired()) {
-                        $url = wp_validate_redirect($url, home_url());
-                    }
-
-                    $this->send_redirect($url, $email, $user);
-                } else {
-                    $this->logger->debug('Not verified by the old key');
-                    $url = wp_validate_redirect($url, home_url());
-                    $this->send_redirect($url);
-                }
-            }
+//            if (!$verified) {
+//                $this->logger->debug('Not verified by current key');
+//                $verified = $this->check_old_signature($email_id . ';' . $user_id . ';' . $url . ';' . $anchor, $signature);
+//
+//                if ($verified) {
+//
+//                    // Here when verified with the old key
+//
+//                    $user = $this->get_user($user_id);
+//                    $email = $this->get_email($email_id);
+//                    $this->register_click($email, $user, $url);
+//
+//                    // Don't set the cookie
+//                    // If the old key grace period is ended, accept only redirects to the site domain
+//                    if ($this->is_old_key_expired()) {
+//                        $url = wp_validate_redirect($url, home_url());
+//                    }
+//
+//                    $this->send_redirect($url, $email, $user);
+//                } else {
+//                    $this->logger->debug('Not verified by the old key');
+//                    $url = wp_validate_redirect($url, home_url());
+//                    $this->send_redirect($url);
+//                }
+//            }
 
             if (!$verified) {
                 $this->logger->debug('Invalid link signature');
-                http_response_code(400);
-                die('Invalid signature');
+                $url = wp_validate_redirect($url, home_url());
+                $this->send_redirect($url);
+                //http_response_code(400);
+                //die('Invalid signature');
             }
 
             // Here when verified with the current key
@@ -376,23 +379,23 @@ class NewsletterStatistics extends NewsletterModule {
                 $this->send_tracking_image();
             }
 
-            $verified = false;
-
+//            $verified = false;
             // Old signature, to be removed
-            if ($email->token) {
-                $verified = md5($email->id . $user->id . $email->token) === $signature;
-            }
-
+//            if ($email->token) {
+//                $verified = md5($email->id . $user->id . $email->token) === $signature;
+//            }
             // The first signature check if for compatibility, it'll be removed
             $text = $email->id . '/' . $user->id;
-            $verified = $verified || $this->verify_signature($text, $signature) !== 0 ||
-                    $this->verify_signature('o/' . $text, $signature) !== 0;
+//            $verified = $verified || $this->verify_signature($text, $signature) !== 0 ||
+//                    $this->verify_signature('o/' . $text, $signature) !== 0;
+
+            $verified = $this->verify_signature('o/' . $text, $signature) !== 0;
 
             // User the old key, if not expired
-            if (!$verified && !$this->is_old_key_expired()) {
-                $verified = $this->check_old_signature($text, $signature) ||
-                        $this->check_old_signature('o/' . $text, $signature);
-            }
+//            if (!$verified && !$this->is_old_key_expired()) {
+//                $verified = $this->check_old_signature($text, $signature) ||
+//                        $this->check_old_signature('o/' . $text, $signature);
+//            }
 
             if (!$verified) {
                 $this->logger->error('Wrong signature, stop');
@@ -413,27 +416,26 @@ class NewsletterStatistics extends NewsletterModule {
         return $this->get_main_option('key');
     }
 
-    function get_old_key() {
-        if (defined('NEWSLETTER_RELINK_KEY')) {
-            return NEWSLETTER_RELINK_KEY;
-        }
-        return $this->get_main_option('old_key');
-    }
+//    function get_old_key() {
+//        if (defined('NEWSLETTER_RELINK_KEY')) {
+//            return NEWSLETTER_RELINK_KEY;
+//        }
+//        return $this->get_main_option('old_key');
+//    }
+//    function get_key_time() {
+//        return (int) $this->get_main_option('key_time');
+//    }
 
-    function get_key_time() {
-        return (int) $this->get_main_option('key_time');
-    }
-
-    function get_signature($text, $duration = 7 * DAY_IN_SECONDS) {
+    function get_signature($text, $duration = 15 * DAY_IN_SECONDS) {
         // TODO: Add key caching
         $time = (string) (time() + $duration);
         return $time . '.' . md5($text . $time . $this->get_key());
     }
 
-    function get_old_signature($text) {
-        // TODO: Add key caching
-        return md5($text . $this->get_old_key());
-    }
+//    function get_old_signature($text) {
+//        // TODO: Add key caching
+//        return md5($text . $this->get_old_key());
+//    }
 
     function check_signature($text, $signature) {
         return $this->verify_signature($text, $signature) !== 0;
@@ -448,7 +450,7 @@ class NewsletterStatistics extends NewsletterModule {
     function verify_signature($text, $signature) {
         $signature = trim($signature);
         if (!$signature) {
-            return 0;
+            return self::SIGNATURE_INVALID;
         }
 
         $parts = explode('.', $signature, 2);
@@ -458,12 +460,12 @@ class NewsletterStatistics extends NewsletterModule {
             $verified = hash_equals(md5($text . $time . $this->get_key()), $parts[1]);
 
             if (!$verified) {
-                return 0;
+                return self::SIGNATURE_INVALID;
             }
-            return $time >= time() ? 1 : 2;
+            return $time >= time() ? self::SIGNATURE_VALID : self::SIGNATURE_EXPIRED;
         } else {
             // Signature w/o timestamp
-            return hash_equals(md5($text . $this->get_key()), $signature) ? 2 : 0;
+            return hash_equals(md5($text . $this->get_key()), $signature) ? self::SIGNATURE_EXPIRED : self::SIGNATURE_INVALID;
         }
     }
 
@@ -476,9 +478,9 @@ class NewsletterStatistics extends NewsletterModule {
         return $this->get_old_signature($text) === $signature;
     }
 
-    function is_old_key_expired() {
-        return $this->get_key_time() < time() - MONTH_IN_SECONDS;
-    }
+//    function is_old_key_expired() {
+//        return $this->get_key_time() < time() - MONTH_IN_SECONDS;
+//    }
 
     function is_action_url($url) {
         return strpos($url, '?na=') !== false || strpos($url, '&na=') !== false;
@@ -518,7 +520,6 @@ class NewsletterStatistics extends NewsletterModule {
         }
 
         $this->relink_tracking_type = $email->track; // 1 or 2
-
         // If we have no consent for tracking in the subscriber data, we switch to
         // anonymous tracking or no tracking at all, following the main configuration.
         // The tracking option on subscriber is only on or off.
@@ -671,8 +672,8 @@ class NewsletterStatistics extends NewsletterModule {
     function reset_stats($email) {
         global $wpdb;
         $email_id = $this->to_int_id($email);
-        $this->query("delete from " . NEWSLETTER_SENT_TABLE . " where email_id=" . $email_id);
-        $this->query("delete from " . NEWSLETTER_STATS_TABLE . " where email_id=" . $email_id);
+        $this->query("delete from " . NEWSLETTER_SENT_TABLE . " where email_id=%d", $email_id);
+        $this->query("delete from " . NEWSLETTER_STATS_TABLE . " where email_id=%d", $email_id);
 
         $wpdb->update(NEWSLETTER_EMAILS_TABLE, [
             'sent' => 0,

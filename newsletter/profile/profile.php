@@ -148,8 +148,23 @@ class NewsletterProfile extends NewsletterModule {
                 $new_email = get_transient('newsletter_user_' . $user->id . '_email');
                 if ($new_email) {
                     delete_transient('newsletter_user_' . $user->id . '_email');
+
+//                    require_once NEWSLETTER_INCLUDES_DIR . '/antispam.php';
+//                    $antispam = NewsletterAntispam::instance();
+//
+//                    // Re-check that the new email is still valid, not blacklisted and not in use
+//                    if ($antispam->is_address_blacklisted($new_email)) {
+//                        $this->dienow(__('Email address not allowed.', 'newsletter'), '', 400);
+//                    }
+
+                    $tmp = $this->get_user($new_email);
+                    if ($tmp != null && $tmp->id != $user->id) {
+                        $this->dienow(__('Email address already in use.', 'newsletter'), '', 400);
+                    }
+
                     $data = ['id' => $user->id, 'email' => $new_email];
                     $user = $this->save_user($data);
+                    $this->add_user_log($user, 'email changed');
                     $this->update_user_last_activity($user);
                 }
 
@@ -265,7 +280,7 @@ class NewsletterProfile extends NewsletterModule {
             if (empty($language)) {
                 $language = 'all';
             }
-            $edit_url .= '&lang=' . urldecode($language);
+            $edit_url .= '&lang=' . rawurlencode($language);
         }
         return $edit_url;
     }
@@ -327,19 +342,24 @@ class NewsletterProfile extends NewsletterModule {
     }
 
     function shortcode_newsletter_profile_field($attrs = [], $content = '') {
-        static $user = null;
+        static $user = false;
 
         // Optimization
-        if (!$user) {
+        if ($user === false) {
             $user = $this->get_current_user();
+        }
+        
+        if (!$user) {
+            return '';
         }
 
         $name = $attrs['name'] ?? '';
         $options = $this->get_options();
+        $subscription = NewsletterSubscription::instance();
         $buffer = '';
 
         if ('email' === $name) {
-            $label = $attrs['label'] ?? NewsletterSubscription::instance()->get_form_text('email');
+            $label = $attrs['label'] ?? $subscription->get_form_text('email');
             $buffer .= '<div class="tnp-field tnp-field-email">';
             $buffer .= '<label>' . esc_html($label) . '</label>';
             $buffer .= '<input class="tnp-email" type="text" name="ne" required value="' . esc_attr($user->email) . '">';
@@ -347,7 +367,7 @@ class NewsletterProfile extends NewsletterModule {
         }
 
         if ('first_name' === $name) {
-            $label = $attrs['label'] ?? NewsletterSubscription::instance()->get_form_text('name');
+            $label = $attrs['label'] ?? $subscription->get_form_text('name');
             $value = $this->sanitize_name($user->name);
             $buffer .= '<div class="tnp-field tnp-field-firstname">';
             $buffer .= '<label>' . esc_html($label) . '</label>';
@@ -356,7 +376,7 @@ class NewsletterProfile extends NewsletterModule {
         }
 
         if ('last_name' === $name) {
-            $label = $attrs['label'] ?? NewsletterSubscription::instance()->get_form_text('surname');
+            $label = $attrs['label'] ?? $subscription->get_form_text('surname');
             $value = $this->sanitize_name($user->surname);
             $buffer .= '<div class="tnp-field tnp-field-lastname">';
             $buffer .= '<label>' . esc_html($label) . '</label>';
@@ -368,16 +388,16 @@ class NewsletterProfile extends NewsletterModule {
             if (empty($user->sex)) {
                 $user->sex = 'n';
             }
-            $label = $attrs['label'] ?? NewsletterSubscription::instance()->get_form_text('sex');
+            $label = $attrs['label'] ?? $subscription->get_form_text('sex');
             $buffer .= '<div class="tnp-field tnp-field-gender">';
             $buffer .= '<label>' . esc_html($label) . '</label>';
             $buffer .= '<select name="nx" class="tnp-gender"';
 
             $buffer .= '>';
 
-            $buffer .= '<option value="n"' . ($user->sex === 'n' ? ' selected' : '') . '>' . esc_html(NewsletterSubscription::instance()->get_form_text('sex_none')) . '</option>';
-            $buffer .= '<option value="f"' . ($user->sex === 'f' ? ' selected' : '') . '>' . esc_html(NewsletterSubscription::instance()->get_form_text('sex_female')) . '</option>';
-            $buffer .= '<option value="m"' . ($user->sex === 'm' ? ' selected' : '') . '>' . esc_html(NewsletterSubscription::instance()->get_form_text('sex_male')) . '</option>';
+            $buffer .= '<option value="n"' . ($user->sex === 'n' ? ' selected' : '') . '>' . esc_html($subscription->get_form_text('sex_none')) . '</option>';
+            $buffer .= '<option value="f"' . ($user->sex === 'f' ? ' selected' : '') . '>' . esc_html($subscription->get_form_text('sex_female')) . '</option>';
+            $buffer .= '<option value="m"' . ($user->sex === 'm' ? ' selected' : '') . '>' . esc_html($subscription->get_form_text('sex_male')) . '</option>';
             $buffer .= '</select>';
             $buffer .= "</div>\n";
         }
@@ -391,7 +411,7 @@ class NewsletterProfile extends NewsletterModule {
                 $buffer .= '<label>' . esc_html($label) . '</label>';
                 $buffer .= '<select name="nlng" class="tnp-language">';
 
-                $buffer .= '<option value="" disabled ' . ( empty($user->language) ? ' selected' : '' ) . '>' . __('Select language', 'newsletter') . '</option>';
+                $buffer .= '<option value="" disabled ' . ( empty($user->language) ? ' selected' : '' ) . '>' . esc_html__('Select language', 'newsletter') . '</option>';
                 foreach ($languages as $key => $l) {
                     $buffer .= '<option value="' . esc_attr($key) . '"' . ( $user->language == $key ? ' selected' : '' ) . '>' . esc_html($l) . '</option>';
                 }
@@ -437,7 +457,7 @@ class NewsletterProfile extends NewsletterModule {
         }
 
         if ('customfield' === $name) {
-            $number = (int) $attrs['number'] ?? 0;
+            $number = (int) ($attrs['number'] ?? 0);
 
             $cf = $this->get_customfield($number);
             if (!$cf) {
@@ -500,7 +520,7 @@ class NewsletterProfile extends NewsletterModule {
 
         if ('track' === $name) {
             $value = $user->track;
-            $label = $attrs['label'] ?? NewsletterSubscription::instance()->get_form_text('track');
+            $label = $attrs['label'] ?? $subscription->get_form_text('track');
             $buffer .= '<div class="tnp-field tnp-field-track">';
             $buffer .= '<label>';
             $buffer .= '<input class="tnp-track" type="checkbox" name="ntr_cb"' . ($value ? ' checked' : '') . '> ';
@@ -521,7 +541,7 @@ class NewsletterProfile extends NewsletterModule {
 
     /**
      * Implementation of the [newsletter_profile] shortcode. Is the shortcode has
-     * content, it's assumed the user added the profile fields in ordine to have a
+     * content, it's assumed the user added the profile fields in order to have a
      * custom form layout.
      *
      * @param array $attrs
@@ -555,7 +575,7 @@ class NewsletterProfile extends NewsletterModule {
 
             if (isset($_REQUEST['alert'])) {
                 // slashes are already added by wordpress!
-                $buffer .= '<script>alert("' . esc_js(strip_tags($_REQUEST['alert'])) . '");</script>';
+                $buffer .= '<script>alert("' . esc_js(strip_tags(wp_unslash($_REQUEST['alert']))) . '");</script>';
             }
 
             $this->restore_language();
@@ -566,7 +586,7 @@ class NewsletterProfile extends NewsletterModule {
         $buffer = $this->get_profile_form($user);
         if (isset($_REQUEST['alert'])) {
             // slashes are already added by wordpress!
-            $buffer .= '<script>alert("' . esc_js(strip_tags($_REQUEST['alert'])) . '");</script>';
+            $buffer .= '<script>alert("' . esc_js(strip_tags(wp_unslash($_REQUEST['alert']))) . '");</script>';
         }
         return $buffer;
     }
@@ -642,7 +662,7 @@ class NewsletterProfile extends NewsletterModule {
                 $buffer .= '<label>' . esc_html__('Language', 'newsletter') . '</label>';
                 $buffer .= '<select name="nlng" class="tnp-language">';
 
-                $buffer .= '<option value="" disabled ' . ( empty($user->language) ? ' selected' : '' ) . '>' . __('Select language', 'newsletter') . '</option>';
+                $buffer .= '<option value="" disabled ' . ( empty($user->language) ? ' selected' : '' ) . '>' . esc_html__('Select language', 'newsletter') . '</option>';
                 foreach ($languages as $key => $l) {
                     $buffer .= '<option value="' . esc_attr($key) . '"' . ( $user->language == $key ? ' selected' : '' ) . '>' . esc_html($l) . '</option>';
                 }
@@ -771,8 +791,8 @@ class NewsletterProfile extends NewsletterModule {
 
         $posted = stripslashes_deep($_POST);
 
-        if ($options['email']) {
-            $email = $this->sanitize_email($posted['ne']);
+        if (!empty($options['email']) && isset($posted['ne'])) {
+            $email = is_string($posted['ne']) ? $this->sanitize_email($posted['ne']) : false;
 
             if (!$email) {
                 return new WP_Error('email', $this->get_text('error'));

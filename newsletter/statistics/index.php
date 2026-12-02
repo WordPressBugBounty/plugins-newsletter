@@ -12,10 +12,10 @@ $emails = $wpdb->get_results("select send_on, id, subject, total, status, type f
 
 $report = new TNP_Statistics();
 
-$overview_labels = array();
-$overview_titles = array();
-$overview_open_rate = array();
-$overview_click_rate = array();
+$overview_labels = [];
+$overview_titles = [];
+$overview_open_rate = [];
+$overview_click_rate = [];
 
 $total_sent = 0;
 $open_count_total = 0;

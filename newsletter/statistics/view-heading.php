@@ -1,4 +1,6 @@
 <?php
+defined('ABSPATH') || exit;
+
 /** @var NewsletterStatisticsAdmin $this */
 /** @var object $email */
 ?>

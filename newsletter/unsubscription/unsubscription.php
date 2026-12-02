@@ -133,7 +133,7 @@ class NewsletterUnsubscription extends NewsletterModule {
     }
 
     function hook_newsletter_action_dummy($action, $user, $email) {
-        if (!in_array($action, ['u', 'uc', 'ocu', 'r', 'rc'])) {
+        if (!in_array($action, ['u', 'uc', 'r', 'rc'])) {
             return;
         }
 
@@ -146,7 +146,7 @@ class NewsletterUnsubscription extends NewsletterModule {
                 break;
 
             case 'uc':
-                $this->send_unsubscribed_email($user);
+                //$this->send_unsubscribed_email($user);
                 $url = $this->build_message_url(null, 'unsubscribed', $user, $email);
                 $this->redirect($url);
                 break;
@@ -202,14 +202,12 @@ class NewsletterUnsubscription extends NewsletterModule {
             }
         }
 
-        // It should be moved to the action dispatcher
-        $this->set_user_cookie($user);
-        if ($email) {
-            $this->save_user_meta($user->id, 'unsub_email_id', $email->id);
-        }
-
         switch ($action) {
             case 'u':
+                $this->set_user_cookie($user);
+                if ($email) {
+                    $this->save_user_meta($user->id, 'unsub_email_id', $email->id);
+                }
                 //$url = $this->build_message_url(null, 'unsubscribe', $user, $email);
                 // Assume there is a cookie
                 $url = $this->build_message_url(null, 'unsubscribe', null, null);
@@ -221,26 +219,28 @@ class NewsletterUnsubscription extends NewsletterModule {
                 if (!$verified) {
                     $this->redirect($this->build_action_url('u', $user, $email));
                 }
+                $this->set_user_cookie($user);
                 $email = $this->get_email($this->get_user_meta_int($user->id, 'unsub_email_id'));
                 $this->unsubscribe($user, $email);
                 //$url = $this->build_message_url(null, 'unsubscribed', $user, $email);
                 // Assume there is a cookie
                 $url = $this->build_message_url('', 'unsubscribed', null, null);
-                setcookie('newsletter', '', 0, '/');
                 $this->redirect($url);
                 break;
 
             // One Click Unsubscribe rfc8058. It could be started many days after the email has been sent.
             case 'ocu':
-                if ('One-Click' === wp_unslash($_POST['List-Unsubscribe'] ?? '')) {
+                if ('POST' === ($_SERVER['REQUEST_METHOD'] ?? '') && 'One-Click' === wp_unslash($_POST['List-Unsubscribe'] ?? '')) {
                     $this->unsubscribe($user, $email, 'unsubscribe-rfc8058');
-                    die('ok');
+                    die();
                 }
-                die('ko');
+                http_response_code(400);
+                die();
                 break;
 
             // Resubscribe starting page
             case 'r':
+                $this->set_user_cookie($user);
                 $url = $this->build_message_url(null, 'reactivate', $user, $email);
                 $this->redirect($url);
                 break;
@@ -358,7 +358,7 @@ class NewsletterUnsubscription extends NewsletterModule {
     }
 
     function get_edit_link() {
-        return '<a href="' . admin_url('admin.php?page=newsletter_unsubscription_index') . '" target="_blank">Edit content below</a>.';
+        return '<a href="' . esc_url(admin_url('admin.php?page=newsletter_unsubscription_index')) . '" target="_blank">Edit content below</a>.';
     }
 
     function hook_newsletter_shortcode($message, $user) {
@@ -380,9 +380,15 @@ class NewsletterUnsubscription extends NewsletterModule {
             return;
         }
 
-        if ($user->status === TNP_User::STATUS_UNSUBSCRIBED) {
+        if ($user->status === TNP_User::STATUS_UNSUBSCRIBED && in_array($message, ['unsubscribe', 'unsubscribed'], true)) {
             $this->show_admin_notice('Subscriber already or just unsubscribed, showing the goodbye message.' . '<br>' . $this->get_edit_link());
             echo $this->get_text('unsubscribed_text');
+            return;
+        }
+
+        if ($user->status === TNP_User::STATUS_CONFIRMED && $message === 'reactivate') {
+            $this->show_admin_notice('Subscriber already confirmed, showing the reactivated message.' . '<br>' . $this->get_edit_link());
+            echo $this->get_text('reactivated_text');
             return;
         }
 
@@ -414,14 +420,14 @@ class NewsletterUnsubscription extends NewsletterModule {
         }
 
         $list_unsubscribe_values = [];
-        if (!empty($this->get_main_option('list_unsubscribe_mailto_header'))) {
-            $unsubscribe_address = $this->get_main_option('list_unsubscribe_mailto_header');
+        $raw_address = trim((string) $this->get_main_option('list_unsubscribe_mailto_header'));
+        $unsubscribe_address = sanitize_email($raw_address);
+        if (!empty($unsubscribe_address) && $unsubscribe_address === $raw_address && is_email($unsubscribe_address)) {
             $list_unsubscribe_values[] = "<mailto:$unsubscribe_address?subject=Unsubscribe>";
         }
 
-        // Lifespan of 7 days, it should be increased... since people can unsubscribe when reviewing old
-        // newsletters.
-        $unsubscribe_action_url = $this->build_action_url('ocu', $user, $email, 7 * DAY_IN_SECONDS);
+        // Lifespan of 30 days since people can unsubscribe when reviewing old newsletters.
+        $unsubscribe_action_url = $this->build_action_url('ocu', $user, $email, 30 * DAY_IN_SECONDS);
         $list_unsubscribe_values[] = "<$unsubscribe_action_url>";
 
         $message->headers['List-Unsubscribe'] = implode(', ', $list_unsubscribe_values);

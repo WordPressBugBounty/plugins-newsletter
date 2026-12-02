@@ -261,14 +261,17 @@ class NewsletterAddon {
     }
 
     /**
-     *
+     * @deprecated
      */
     function setup_labels() {
         if (!$this->labels) {
-            $labels = [];
+            $this->labels = [];
         }
     }
 
+    /**
+     * @deprecated
+     */
     function get_label($key) {
         if (!$this->options)
             $this->setup_options();
@@ -304,20 +307,22 @@ class NewsletterAddon {
 
     function get_results($query) {
         global $wpdb;
-        $r = $wpdb->get_results($query);
+        $r = $wpdb->get_results($query); // Fine $wpdb->prepare() called externally
         if ($r === false) {
-            $this->logger->fatal($query);
-            $this->logger->fatal($wpdb->last_error);
+            $logger = $this->get_logger();
+            $logger->fatal($query);
+            $logger->fatal($wpdb->last_error);
         }
         return $r;
     }
 
     function get_row($query) {
         global $wpdb;
-        $r = $wpdb->get_row($query);
+        $r = $wpdb->get_row($query); // Fine $wpdb->prepare() called externally
         if ($r === false) {
-            $this->logger->fatal($query);
-            $this->logger->fatal($wpdb->last_error);
+            $logger = $this->get_logger();
+            $logger->fatal($query);
+            $logger->fatal($wpdb->last_error);
         }
         return $r;
     }

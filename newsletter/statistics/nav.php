@@ -1,4 +1,6 @@
 <?php
+defined('ABSPATH') || exit;
+
 /** @var object $email */
 $p = $_GET['page'];
 ?>

@@ -1,4 +1,5 @@
 <?php
+defined('ABSPATH') || exit;
 ?>
 <ul class="tnp-nav">
     <li class="tnp-nav-title"><?php esc_html_e('Statistics', 'newsletter'); ?></li>

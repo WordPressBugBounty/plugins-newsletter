@@ -4,7 +4,7 @@
   Plugin Name: Newsletter
   Plugin URI: https://www.thenewsletterplugin.com
   Description: Newsletter is a cool plugin to create your own subscriber list, to send newsletters, to build your business.
-  Version: 9.5.8
+  Version: 9.5.9
   Author: The Newsletter Team
   Author URI: https://www.thenewsletterplugin.com
   Disclaimer: Use at your own risk. No warranty expressed or implied is provided.
@@ -30,7 +30,7 @@
 
  */
 
-define('NEWSLETTER_VERSION', '9.5.8');
+define('NEWSLETTER_VERSION', '9.5.9');
 
 global $wpdb, $newsletter;
 
@@ -312,9 +312,9 @@ class Newsletter extends NewsletterModule {
         }
 
         // Old token temporary management
-        if (!$user) {
-            $user = $this->get_user_by_old_key($_REQUEST['nk'] ?? '');
-        }
+//        if (!$user) {
+//            $user = $this->get_user_by_old_key($_REQUEST['nk'] ?? '');
+//        }
 
         $email = $this->get_email_from_request();
 

@@ -481,7 +481,7 @@ class NewsletterModule extends NewsletterModuleBase {
 
     /**
      *
-     * @return TNP_User
+     * @return TNP_User|null
      */
     function get_current_user() {
 

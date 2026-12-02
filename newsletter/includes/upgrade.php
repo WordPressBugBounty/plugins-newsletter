@@ -120,7 +120,7 @@ class NewsletterUpgrade {
 
         $sql = "CREATE TABLE `" . NEWSLETTER_USERS_TABLE . "` (
             `id` int(11) NOT NULL AUTO_INCREMENT,
-            `email` varchar(100) NOT NULL DEFAULT '',
+            `email` varchar(200) NOT NULL DEFAULT '',
             `name` varchar(100) NOT NULL DEFAULT '',
             `token` varchar(50) NOT NULL DEFAULT '',
             `language` varchar(10) NOT NULL DEFAULT '',
@@ -288,10 +288,12 @@ class NewsletterUpgrade {
         }
 
         // New user token management
-        $new_token_time = (int) get_option('newsletter_new_token_time', 0);
-        if (!$new_token_time) {
-            update_option('newsletter_new_token_time', time(), false);
-        }
+//        $new_token_time = (int) get_option('newsletter_new_token_time', 0);
+//        if (!$new_token_time) {
+//            update_option('newsletter_new_token_time', time(), false);
+//        }
+
+        delete_option('newsletter_new_token_time');
 
         $opt = $this->get_option_array('newsletter_statistics');
         if (empty($opt['key'])) {

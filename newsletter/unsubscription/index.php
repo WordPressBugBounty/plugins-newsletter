@@ -3,7 +3,6 @@
 /** @var NewsletterControls $controls */
 /** @var NewsletterLogger $logger */
 /** @var string $language */
-
 defined('ABSPATH') || exit;
 
 if (!$controls->is_action()) {
@@ -41,7 +40,6 @@ foreach (['unsubscribe_text', 'error_text', 'unsubscribed_text', 'unsubscribed_m
 }
 
 update_option('newsletter_dummy_user_language', $language, false);
-
 ?>
 
 <div class="wrap" id="tnp-wrap">
@@ -64,7 +62,7 @@ update_option('newsletter_dummy_user_language', $language, false);
             <div class="tnp-tabs">
 
                 <ul>
-                        <li><a href="#tabs-cancellation"><?php esc_html_e('Confirm', 'newsletter') ?></a></li>
+                    <li><a href="#tabs-cancellation"><?php esc_html_e('Confirm', 'newsletter') ?></a></li>
                     <li><a href="#tabs-goodbye"><?php esc_html_e('Goodbye', 'newsletter') ?></a></li>
                     <li><a href="#tabs-reactivation"><?php esc_html_e('Resubscribe', 'newsletter') ?></a></li>
                     <li><a href="#tabs-advanced" style="font-style: italic"><?php esc_html_e('Advanced', 'newsletter') ?></a></li>
@@ -74,24 +72,24 @@ update_option('newsletter_dummy_user_language', $language, false);
                 </ul>
 
 
-                    <div id="tabs-cancellation">
-                        <?php $this->language_notice(); ?>
-                        <table class="form-table">
-                            <tr>
-                                <th><?php esc_html_e('Opt-out message', 'newsletter') ?></th>
-                                <td>
-                                    <?php $controls->checkbox2('unsubscribe_text_custom', 'Customize', ['onchange' => 'tnp_refresh_binds()']); ?>
-                                    <div data-bind="options-unsubscribe_text_custom">
-                                        <?php $controls->wp_editor('unsubscribe_text', ['editor_height' => 250], ['default' => wp_kses_post($this->get_default_text('unsubscribe_text'))]); ?>
-                                    </div>
-                                    <div data-bind="!options-unsubscribe_text_custom" class="tnpc-default-text">
-                                        <?php echo wp_kses_post($this->get_default_text('unsubscribe_text')) ?>
-                                    </div>
-                                </td>
-                            </tr>
+                <div id="tabs-cancellation">
+                    <?php $this->language_notice(); ?>
+                    <table class="form-table">
+                        <tr>
+                            <th><?php esc_html_e('Opt-out message', 'newsletter') ?></th>
+                            <td>
+                                <?php $controls->checkbox2('unsubscribe_text_custom', 'Customize', ['onchange' => 'tnp_refresh_binds()']); ?>
+                                <div data-bind="options-unsubscribe_text_custom">
+                                    <?php $controls->wp_editor('unsubscribe_text', ['editor_height' => 250], ['default' => wp_kses_post($this->get_default_text('unsubscribe_text'))]); ?>
+                                </div>
+                                <div data-bind="!options-unsubscribe_text_custom" class="tnpc-default-text">
+                                    <?php echo wp_kses_post($this->get_default_text('unsubscribe_text')) ?>
+                                </div>
+                            </td>
+                        </tr>
 
-                        </table>
-                    </div>
+                    </table>
+                </div>
 
                 <div id="tabs-goodbye">
 
@@ -144,22 +142,20 @@ update_option('newsletter_dummy_user_language', $language, false);
                     <?php $this->language_notice(); ?>
 
                     <table class="form-table">
-                            <tr>
-                                <th><?php esc_html_e('Reactivate message', 'newsletter') ?></th>
-                                <td>
-                                    <?php $controls->checkbox2('reactivate_text_custom', 'Customize', ['onchange' => 'tnp_refresh_binds()']); ?>
-                                    <div data-bind="options-reactivate_text_custom">
-                                        <?php $controls->wp_editor('reactivate_text', ['editor_height' => 250], ['default' => wp_kses_post($this->get_default_text('reactivate_text'))]); ?>
-                                    </div>
-                                    <div data-bind="!options-reactivate_text_custom" class="tnpc-default-text">
-                                        <?php echo wp_kses_post($this->get_default_text('reactivate_text')) ?>
-                                    </div>
-                                </td>
-                            </tr>
+                        <tr>
+                            <th><?php esc_html_e('Reactivate message', 'newsletter') ?></th>
+                            <td>
+                                <?php $controls->checkbox2('reactivate_text_custom', 'Customize', ['onchange' => 'tnp_refresh_binds()']); ?>
+                                <div data-bind="options-reactivate_text_custom">
+                                    <?php $controls->wp_editor('reactivate_text', ['editor_height' => 250], ['default' => wp_kses_post($this->get_default_text('reactivate_text'))]); ?>
+                                </div>
+                                <div data-bind="!options-reactivate_text_custom" class="tnpc-default-text">
+                                    <?php echo wp_kses_post($this->get_default_text('reactivate_text')) ?>
+                                </div>
+                            </td>
+                        </tr>
 
-                        </table>
 
-                    <table class="form-table">
                         <tr>
                             <th><?php esc_html_e('Reactivated message', 'newsletter') ?></th>
                             <td>
@@ -244,7 +240,7 @@ update_option('newsletter_dummy_user_language', $language, false);
             <p>
                 <?php $controls->button_save() ?>
                 <?php if (current_user_can('administrator')) { ?>
-                <?php $controls->btn_link($this->build_dummy_action_url('u'), __('Preview', 'newsletter'), ['tertiary' => true, 'target' => '_blank']); ?>
+                    <?php $controls->btn_link($this->build_dummy_action_url('u'), __('Preview', 'newsletter'), ['tertiary' => true, 'target' => '_blank']); ?>
                 <?php } ?>
             </p>
         </form>
